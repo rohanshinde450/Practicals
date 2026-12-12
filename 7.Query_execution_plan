@@ -1,0 +1,20 @@
+DROP TABLE IF EXISTS employees; 
+CREATE TABLE employees( 
+emp_id SERIAL PRIMARY KEY, name TEXT, dept TEXT, salary INT, email TEXT ); 
+INSERT INTO employees(name, dept, salary, email) 
+SELECT 'Emp' || g, (ARRAY['HR','IT','Sales','Finance'])[1 + (g % 4)], 30000 + (g % 50000), 'emp' || g || '@mail.com' 
+FROM generate_series(1, 100000) g; 
+SELECT COUNT(*) FROM employees; 
+
+EXPLAIN ANALYZE SELECT * FROM employees WHERE email = 'emp5000@mail.com'; 
+
+EXPLAIN ANALYZE SELECT * FROM employees WHERE salary BETWEEN 40000 AND 40100; 
+
+CREATE INDEX idx_salary_btree ON employees USING BTREE(salary); 
+CREATE INDEX idx_email_hash ON employees USING HASH(email); 
+
+SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'employees'; 
+
+EXPLAIN ANALYZE SELECT * FROM employees WHERE email = 'emp5000@mail.com'; 
+
+EXPLAIN ANALYZE SELECT * FROM employees WHERE salary BETWEEN 40000 AND 40100; 
