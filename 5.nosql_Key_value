@@ -1,0 +1,42 @@
+Redis
+
+SET student:1 "Asha" 
+GET student:1 
+HSET student:2 name "Ravi" course "BCA" 
+HGETALL student:2
+
+
+
+MANGODB
+
+db.customers.insertOne({  
+  customerId: 1,  
+  name: "Asha",  
+  city: "Pune",  
+  orders: [{ orderId: 501, amount: 1200 }] 
+}) 
+db.customers.find({ city: "Pune" })
+
+
+
+CASSANDRA
+
+CREATE KEYSPACE shop 
+WITH replication = {'class':'SimpleStrategy',
+                    'replication_factor':1}; 
+
+USE shop; 
+CREATE TABLE customer_orders (  
+  customer_id int,  
+  order_date date,  
+  order_id int,  
+  amount decimal,  
+  PRIMARY KEY (customer_id, order_date, order_id) 
+); 
+
+INSERT INTO customer_orders 
+(customer_id, order_date, order_id, amount) 
+VALUES (1, '2026-11-10', 501, 1200.00); 
+
+SELECT * FROM customer_orders 
+WHERE customer_id = 1;
