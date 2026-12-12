@@ -1,0 +1,94 @@
+# Spark install 
+!pip install pyspark 
+ 
+ 
+# Spark start + Structured data 
+from pyspark.sql import SparkSession 
+from pyspark.sql.functions import avg, count, col, explode, split, lower 
+ 
+ 
+spark = SparkSession.builder.appName("BigDataLab").getOrCreate() 
+ 
+ 
+# ---- Structured data ---- 
+data = [("Amit", "CS", 85), ("Sneha", "CS", 92), ("Rahul", "IT", 70), 
+("Pooja", "IT", 88), ("Kiran", "ENTC", 65), ("Neha", "CS", 79)] 
+df = spark.createDataFrame(data, ["name", "dept", "marks"]) 
+ 
+ 
+print("Original data:") 
+df.show() 
+ 
+print("Department-wise average and count:") 
+df.groupBy("dept").agg(avg("marks").alias("avg_marks"), 
+count("*").alias("students")).show() 
+ 
+ 
+print("Students with marks > 80:") 
+df.filter(col("marks") > 80).show() 
+ 
+df.createOrReplaceTempView("students") 
+print("Spark SQL: topper in each department:")
+
+spark.sql("SELECT dept, MAX(marks) AS top FROM students GROUP BY dept").show() 
+ 
+ 
+# Word Count 
+lines = spark.createDataFrame([("Hadoop stores big data",), 
+("Spark processes big data fast",), 
+("Big data needs Hadoop and Spark",)], ["line"]) 
+ 
+ 
+words = lines.select(explode(split(lower(col("line")), " ")).alias("word")) 
+ 
+ 
+print("Word Count:") 
+words.groupBy("word").count().orderBy(col("count").desc()).show() 
+ 
+# JSON (semi-structured) 
+import json 
+records = [ 
+{"id": 1, "name": "Amit", "skills": ["Python", "SQL"]}, 
+{"id": 2, "name": "Sneha", "skills": ["Java", "Spark"]}, 
+] 
+with open("students.json", "w") as f: 
+for r in records: 
+f.write(json.dumps(r) + "\n") 
+ 
+ 
+jdf = spark.read.json("students.json") 
+jdf.printSchema() 
+jdf.show(truncate=False) 
+ 
+# Install Hadoop 
+!rm -rf /content/hadoop /content/hadoop-3.3.6 /content/hadoop-3.3.6*.tar.gz 
+!wget -q --show-progress https://dlcdn.apache.org/hadoop/common/hadoop-3.3.6/hadoop
+3.3.6.tar.gz 
+!tar -xzf hadoop-3.3.6.tar.gz
+
+!mv hadoop-3.3.6 /content/hadoop 
+!ls /content/hadoop/share/hadoop 
+ 
+ 
+# Set Environment Variables 
+import os, glob 
+os.environ["JAVA_HOME"] = glob.glob("/usr/lib/jvm/java-11-openjdk*")[0] 
+os.environ["HADOOP_HOME"] = "/content/hadoop" 
+os.environ["PATH"] += ":/content/hadoop/bin" 
+!hadoop version | head -1 
+ 
+ 
+# HDFS Commands 
+!echo "Amit,CS,85" > students.csv 
+!echo "Sneha,CS,92" >> students.csv 
+!echo "Rahul,IT,70" >> students.csv 
+!hadoop fs -mkdir -p /content/lab8 
+!hadoop fs -put -f students.csv /content/lab8/ 
+!hadoop fs -ls /content/lab8 
+!hadoop fs -cat /content/lab8/students.csv 
+ 
+ 
+# Read HDFS File using Spark 
+df2 = spark.read.csv("/content/lab8/students.csv", inferSchema=True).toDF("name", "dept", 
+"marks") 
+df2.show()
