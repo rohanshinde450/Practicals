@@ -1,0 +1,36 @@
+MYSQL
+
+CREATE TABLE Accounts (  
+    AccountNo INT PRIMARY KEY,  
+    Holder VARCHAR(50),  
+    Balance DECIMAL(12,2) 
+    CHECK (Balance >= 0) 
+);
+INSERT INTO Accounts VALUES (101,'Asha',10000.00), (102,'Ravi',5000.00);
+SELECT * FROM Accounts;
+START TRANSACTION; 
+UPDATE Accounts SET Balance = Balance - 1000 
+WHERE AccountNo = 101; 
+UPDATE Accounts SET Balance = Balance + 1000 
+WHERE AccountNo = 102; 
+COMMIT;
+SELECT * FROM Accounts;
+START TRANSACTION; 
+UPDATE Accounts SET Balance = Balance - 500 
+WHERE AccountNo = 101; 
+ROLLBACK;
+SELECT * FROM Accounts WHERE AccountNo = 101;
+START TRANSACTION; 
+UPDATE Accounts SET Balance = Balance - 200 
+WHERE AccountNo = 101;
+SAVEPOINT after_debit;
+UPDATE Accounts SET Balance = Balance + 200 
+WHERE AccountNo = 102;
+SELECT * FROM Accounts WHERE AccountNo = 102;
+ROLLBACK TO SAVEPOINT after_debit; 
+COMMIT;
+BEGIN; 
+SELECT * FROM accounts 
+WHERE accountno = 101 
+FOR UPDATE;
+COMMIT;
