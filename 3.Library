@@ -1,0 +1,133 @@
+CREATE DATABASE library_db;
+USE library_db;
+
+CREATE TABLE Categories (
+    category_id INT PRIMARY KEY AUTO_INCREMENT,
+    category_name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE Members (
+    member_id INT PRIMARY KEY AUTO_INCREMENT,
+    member_name VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    phone VARCHAR(15),
+    category_id INT,
+    FOREIGN KEY (category_id) REFERENCES Categories(category_id)
+);
+
+CREATE TABLE Books (
+    book_id INT PRIMARY KEY AUTO_INCREMENT,
+    book_title VARCHAR(100) NOT NULL,
+    author VARCHAR(100),
+    quantity INT CHECK (quantity >= 0),
+    category_id INT,
+    FOREIGN KEY (category_id) REFERENCES Categories(category_id)
+);
+
+CREATE TABLE Borrowings (
+    borrowing_id INT PRIMARY KEY AUTO_INCREMENT,
+    member_id INT NOT NULL,
+    book_id INT NOT NULL,
+    borrow_date DATE NOT NULL,
+    return_date DATE,
+    UNIQUE (member_id, book_id, borrow_date),
+    FOREIGN KEY (member_id) REFERENCES Members(member_id),
+    FOREIGN KEY (book_id) REFERENCES Books(book_id)
+);
+
+INSERT INTO Categories (category_name)
+VALUES ('Computer Science'), ('Science'), ('Literature');
+
+INSERT INTO Members (member_name, email, phone, category_id)
+VALUES
+('Aarav Sharma','aarav@gmail.com','9876543210',1),
+('Diya Patel','diya@gmail.com','9876543211',2),
+('Kabir Mehta','kabir@gmail.com','9876543212',1),
+('Isha Kulkarni','isha@gmail.com','9876543213',3),
+('Rahul Verma','rahul@gmail.com','9876543214',2);
+
+INSERT INTO Books (book_title, author, quantity, category_id)
+VALUES
+('Database Management Systems','Raghu Ramakrishnan',5,1),
+('Computer Networks','Andrew Tanenbaum',4,1),
+('Physics Fundamentals','H C Verma',6,2),
+('Wings of Fire','A P J Abdul Kalam',3,3),
+('Operating Systems','Abraham Silberschatz',5,1);
+
+INSERT INTO Borrowings (member_id, book_id, borrow_date, return_date)
+VALUES
+(1,1,'2026-12-01',NULL),
+(1,5,'2026-12-02',NULL),
+(2,3,'2026-12-03',NULL),
+(2,4,'2026-12-04','2026-12-08'),
+(3,1,'2026-12-05',NULL),
+(4,4,'2026-12-06',NULL);
+
+SELECT m.member_name, c.category_name, b.book_title, b.author, br.borrow_date, br.return_date
+FROM Borrowings br
+JOIN Members m ON br.member_id = m.member_id
+JOIN Books b ON br.book_id = b.book_id
+JOIN Categories c ON b.category_id = c.category_id
+ORDER BY m.member_name;
+
+CREATE VIEW MemberBorrowingHistory AS
+SELECT m.member_id, m.member_name, b.book_title, b.author, br.borrow_date, br.return_date
+FROM Members m
+JOIN Borrowings br ON m.member_id = br.member_id
+JOIN Books b ON br.book_id = b.book_id;
+
+SELECT * FROM MemberBorrowingHistory WHERE member_id = 1;
+
+SHOW CREATE VIEW MemberBorrowingHistory\G
+
+SELECT table_name, table_type
+FROM information_schema.tables
+WHERE table_schema = 'library_db';
+
+DELIMITER //
+
+CREATE PROCEDURE BorrowBook( IN p_member_id INT, IN p_book_id INT, IN p_borrow_date DATE )
+BEGIN
+    IF NOT EXISTS ( SELECT 1 FROM Members WHERE member_id = p_member_id ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Member does not exist';
+    END IF;
+
+    IF NOT EXISTS ( SELECT 1 FROM Books WHERE book_id = p_book_id ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Book does not exist';
+    END IF;
+
+    IF EXISTS ( SELECT 1 FROM Borrowings WHERE member_id = p_member_id AND book_id = p_book_id AND borrow_date = p_borrow_date ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Book already borrowed by this member on this date';
+    END IF;
+
+    IF (
+        SELECT quantity
+        FROM Books
+        WHERE book_id = p_book_id
+    ) <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Book is not available';
+    END IF;
+
+    INSERT INTO Borrowings (member_id, book_id, borrow_date, return_date)
+    VALUES (p_member_id, p_book_id, p_borrow_date, NULL);
+
+    UPDATE Books
+    SET quantity = quantity - 1
+    WHERE book_id = p_book_id;
+
+END //
+
+DELIMITER ;
+START TRANSACTION;
+CALL BorrowBook(4, 1, '2026-12-10');
+
+SELECT * FROM Borrowings WHERE member_id = 4;
+
+SELECT * FROM Books WHERE book_id = 1;
+
+ROLLBACK;
+
+SELECT * FROM Borrowings WHERE member_id = 4;
+
+SELECT * FROM Books WHERE book_id = 1;
